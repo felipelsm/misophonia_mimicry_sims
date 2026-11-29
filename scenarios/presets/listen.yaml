@@ -1,0 +1,4 @@
+# 2. Only listen to the chewing audio. Is the small involuntary jaw activity detected? Chewing SCR?
+protocol:
+  trials:
+    - {clip: chewing, start_s: 8, length_s: 20, audio: true, haptic: false, mimic: false}

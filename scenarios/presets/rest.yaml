@@ -1,0 +1,4 @@
+# 1. Rest: no audio, no haptics, no chewing. Noise floor, 60 Hz pickup, spontaneous SCRs.
+protocol:
+  trials:
+    - {clip: silence, start_s: 8, length_s: 20, audio: false, haptic: false, mimic: false}

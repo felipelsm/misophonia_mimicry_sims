@@ -1,0 +1,4 @@
+# Swap the LRA for a simple ERM vibration motor (slower spin-up, voltage-dependent frequency).
+# The laptop corrects for the motor delay, so timing stays good IF you measure the new delay on the bench.
+hardware:
+  haptic: {lra_freq_hz: 200, rise_ms: 45, brake_ms: 30}

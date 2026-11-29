@@ -1,0 +1,4 @@
+# 4. Listen to the chewing audio with a vibration on every bite (no chewing).
+protocol:
+  trials:
+    - {clip: chewing, start_s: 8, length_s: 20, audio: true, haptic: true, mimic: false}

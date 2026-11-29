@@ -1,0 +1,4 @@
+# 6. No audio: the participant chews to the clip rhythm (e.g. a visual cue). Control for chewing itself.
+protocol:
+  trials:
+    - {clip: chewing, start_s: 8, length_s: 20, audio: false, haptic: false, mimic: true}

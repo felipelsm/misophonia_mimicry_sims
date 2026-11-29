@@ -1,0 +1,2 @@
+# High skin conductance: the Grove output moves toward 0 V (it saturates near 50 uS).
+eda: {scl_uS: 20, scr_amp_uS: {chewing: 0.8, unpleasant: 0.5, neutral: 0.1, silence: 0.0}}

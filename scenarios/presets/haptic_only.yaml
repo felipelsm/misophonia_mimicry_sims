@@ -1,0 +1,4 @@
+# 7. No audio: vibration on the clip rhythm only. Control: does the motor alone change EMG or EDA?
+protocol:
+  trials:
+    - {clip: chewing, start_s: 8, length_s: 20, audio: false, haptic: true, mimic: false}

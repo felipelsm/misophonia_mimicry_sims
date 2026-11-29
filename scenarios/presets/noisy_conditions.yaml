@@ -1,0 +1,8 @@
+# Hardware worst case (on top of listen + haptic): poor contact, big offsets, strong mains, bright room,
+# motion, and a motor whose start-up time varies a lot.
+emg: {electrode_offset_mV: 250, motion_artifact_uV: 150}
+electrodes: {jaw_R_kohm: 300, jaw_mismatch: 1.0, mastoid_R_kohm: 300}
+body: {mains_coupling_pF: 10}
+ppg: {ambient_uA: 30, motion_noise_pct: 30}
+hardware:
+  haptic: {start_jitter_ms: 4}
