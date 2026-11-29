@@ -38,8 +38,8 @@ def dashboard(m, tr, cfg, path, title='default'):
     else:
         tz = tr['trials'][0]['start_s'] + tr['trials'][0]['length_s'] / 2 if tr['trials'] else 10
     mz = (e['t'] > tz - 0.3) & (e['t'] < tz + 0.5)
-    ax.plot(e['t'][mz], 1e6 * e['truth'][mz], color=INK, lw=1, label='true EMG (20–250 Hz)')
-    ax.plot(e['t'][mz], 1e6 * e['filtered'][mz], color=C1, lw=1, alpha=0.85, label='MAX30001 output, filtered')
+    ax.plot(e['t'][mz], 1e6 * e['truth'][mz], color=INK, lw=1, label=f"true EMG ({cfg['analysis']['emg_band_hz'][0]}–{cfg['analysis']['emg_band_hz'][1]} Hz)")
+    ax.plot(e['t'][mz], 1e6 * e['filtered'][mz], color=C1, lw=1, alpha=0.85, label='MyoWare → STM32 ADC (2 kHz), filtered')
     if len(tr['vib_meas']):
         ax.plot(e['t'][mz], 1e6 * e['clean'][mz], color=C2, lw=1, alpha=0.85, label='after artifact removal')
         ax.axvline(tz, color=MUTED, ls=(0, (3, 2)), lw=0.8)
@@ -63,9 +63,9 @@ def dashboard(m, tr, cfg, path, title='default'):
     ax = fig.add_subplot(gs[1, :]); _shade(ax, cfg, text=True)
     d = tr['eda']
     k = d['t'] > 3; ks = tr['t_slow'] > 3
-    ax.plot(d['t'][k], 1e6 * d['g_meas'][k], color=C1, lw=0.4, alpha=0.35, label='Grove GSR reading (100 Hz)')
+    ax.plot(d['t'][k], 1e6 * d['g_meas'][k], color=C1, lw=0.4, alpha=0.35, label=f"tinyGSR reading ({cfg['hardware']['tinygsr']['rate_sps']} sps)")
     ax.plot(tr['t_slow'][ks], 1e6 * tr['G'][ks], color=INK, lw=1.4, label='true skin conductance')
-    ax.plot(d['t'][k], 1e6 * d['g_smooth'][k], color=C1, lw=1.1, ls=(0, (4, 2)), label='Grove GSR, 1 Hz low-pass')
+    ax.plot(d['t'][k], 1e6 * d['g_smooth'][k], color=C1, lw=1.1, ls=(0, (4, 2)), label='tinyGSR, 1 Hz low-pass')
     for ev in tr['scr_events']:
         ax.axvline(ev['onset'], color=MUTED, lw=0.6, ls=(0, (3, 2)))
     for o in d['scr_onsets']:
@@ -74,7 +74,7 @@ def dashboard(m, tr, cfg, path, title='default'):
     lo_, hi_ = np.percentile(1e6 * d['g_smooth'][k], [0.5, 99.5]); pad = 0.15 * (hi_ - lo_ + 1e-3)
     ax.set_ylim(lo_ - pad, hi_ + 2.2 * pad)
     ax.set_ylabel('µS'); ax.set_xlabel('time (s)')
-    ax.set_title('EDA, Grove GSR → STM32 ADC (dashed lines: true SCR onsets, green triangles: detected SCR onsets)')
+    ax.set_title('EDA, tinyGSR → TLA2022 over I²C (dashed lines: true SCR onsets, green triangles: detected SCR onsets)')
     ax.legend(fontsize=7, loc='upper right', ncol=3)
 
     # haptic timing zoom: when the sound reached the ear vs the vibration (accelerometer envelope)
@@ -130,7 +130,7 @@ def dashboard(m, tr, cfg, path, title='default'):
         if 10 < b < 20:
             ax.plot(b, 1e9 * np.interp(b, p['t'], p['filtered']), 'o', color=C2, ms=4)
     ax.set_xlabel('time (s)'); ax.set_ylabel('nA (filtered)')
-    ax.set_title(f"PPG (MAX30101): HR {m['ppg']['hr_measured_bpm']:.1f} vs true {m['ppg']['hr_true_bpm']:.1f} bpm")
+    ax.set_title(f"PPG (MAX30102): HR {m['ppg']['hr_measured_bpm']:.1f} vs true {m['ppg']['hr_true_bpm']:.1f} bpm")
 
     # checks table
     ax = fig.add_subplot(gs[3, 1]); ax.axis('off')

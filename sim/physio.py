@@ -90,32 +90,61 @@ def chew_times(cfg, rng, cue_times):
     return np.sort(np.array(out))
 
 
+LN9 = np.log(9.0)
+
+
+def _motor_taus(h):
+    """Time constants (s) from the 10-90 % rise and 90-10 % braking times of the vibration amplitude.
+    ERM (default): the rotor speed s rises/falls exponentially; vibration amplitude ~ s^2 (centripetal force)
+    and frequency ~ s. 10-90 % of s^2 takes 2.590 time constants; braking from 90 % to 10 % of s^2 takes
+    ln(9)/2 time constants. LRA: amplitude itself is first order (10-90 % = ln 9 time constants), fixed frequency."""
+    if h.get('motor', 'erm') == 'erm':
+        return h['rise_ms'] / 1000 / 2.590, h['brake_ms'] / 1000 / (LN9 / 2)
+    return h['rise_ms'] / 1000 / LN9, h['brake_ms'] / 1000 / LN9
+
+
+def motor_pulse(tt, h):
+    """Vibration amplitude (0..1) and phase (rad) at times tt (s) after the start of one drive pulse."""
+    tr, tb = _motor_taus(h)
+    L = h['pulse_ms'] / 1000.0
+    s_up = 1 - np.exp(-np.minimum(tt, L) / tr)
+    s = np.where(tt <= L, s_up, s_up * np.exp(-np.maximum(tt - L, 0) / tb))
+    s = np.where(tt < 0, 0.0, s)
+    if h.get('motor', 'erm') == 'erm':
+        amp, freq = s ** 2, h['vib_freq_hz'] * s
+    else:
+        amp, freq = s, np.full_like(s, h['vib_freq_hz'])
+    dt = np.diff(tt, prepend=tt[0]) if len(tt) else tt
+    phase = 2 * np.pi * np.cumsum(freq * dt)
+    return amp, phase
+
+
 def motor_t50_s(h):
-    """Time from the start of the drive to 50 % vibration amplitude (same model as vib_envelope)."""
-    return h['rise_ms'] / 2300.0 * np.log(2)
+    """Time from the start of the drive to 50 % vibration amplitude (same model as motor_pulse)."""
+    tr, _ = _motor_taus(h)
+    if h.get('motor', 'erm') == 'erm':
+        return -tr * np.log(1 - np.sqrt(0.5))
+    return tr * np.log(2)
+
+
+def motor_tail_s(h):
+    """How long after the start of a pulse the vibration has died away (amplitude below 0.1 %)."""
+    tr, tb = _motor_taus(h)
+    k = 3.45 if h.get('motor', 'erm') == 'erm' else 6.9    # s^2 < 1e-3 needs 3.45 tb; s < 1e-3 needs 6.9 tb
+    return h['pulse_ms'] / 1000.0 + k * tb
 
 
 # ---------------------------------------------------------------- haptics
-def vib_envelope(t, onsets, h):
-    """Motor vibration envelope (0..1) for pulses starting at `onsets` (true vibration onset)."""
-    env = np.zeros_like(t)
-    tr, tb, L = h['rise_ms'] / 2300.0, h['brake_ms'] / 2300.0, h['pulse_ms'] / 1000.0
-    for t0 in onsets:
-        i0, i1 = np.searchsorted(t, [t0, t0 + L + 6 * tb])
-        tt = t[i0:i1] - t0
-        up = 1 - np.exp(-np.minimum(tt, L) / tr)
-        e = np.where(tt <= L, up, up * np.exp(-(tt - L) / tb))
-        env[i0:i1] = np.maximum(env[i0:i1], e)
-    return env
-
-
 def vib_wave(t, onsets, h):
-    """Vibration waveform (unit amplitude) phase-locked to each pulse onset, with a 2nd harmonic."""
-    env = vib_envelope(t, onsets, h)
-    ph = np.zeros_like(t)
-    for t0 in onsets:   # phase restarts at each pulse
-        i0 = np.searchsorted(t, t0)
-        ph[i0:] = 2 * np.pi * h['lra_freq_hz'] * (t[i0:] - t0)
+    """Vibration amplitude envelope (0..1) and waveform (unit amplitude, with a 2nd harmonic) for pulses whose
+    drive starts at `onsets`. The phase restarts at each pulse."""
+    env, ph = np.zeros_like(t), np.zeros_like(t)
+    tail = motor_tail_s(h)
+    for t0 in onsets:
+        i0, i1 = np.searchsorted(t, [t0, t0 + tail])
+        a, p = motor_pulse(t[i0:i1] - t0, h)
+        env[i0:i1] = np.maximum(env[i0:i1], a)
+        ph[i0:i1] = p
     return env, env * (np.sin(ph) + 0.2 * np.sin(2 * ph + 0.5))
 
 
@@ -167,18 +196,19 @@ def make_emg(cfg, rng, t, heard_bites, chews, vib_onsets):
     reflex = np.zeros(n)
     if e['reflex_uV'] > 0 and len(vib_onsets):
         wl = _wavelet(fs)
-        period = 1 / h['lra_freq_hz']
         for t0 in vib_onsets:
-            k = 0
-            while k * period < h['pulse_ms'] / 1000:
-                tc = t0 + k * period
-                amp = np.interp(tc, t, env)
+            # one chance to fire per vibration cycle while the motor is driven (the ERM's cycles get
+            # shorter as it spins up, so take the cycle starts from the motor's own phase)
+            i0, i1 = np.searchsorted(t, [t0, t0 + h['pulse_ms'] / 1000])
+            amp_w, ph_w = motor_pulse(t[i0:i1] - t0, h)
+            cyc = np.where(np.diff(np.floor(ph_w / (2 * np.pi))) > 0)[0] + 1
+            for c in cyc:
+                tc, amp = t[i0 + c], amp_w[c]
                 if amp > 0.3 and rng.random() < e['reflex_fire_prob']:
                     tf = tc + e['reflex_latency_ms'] / 1000 + rng.normal(0, 0.0015)
                     i = int(round(tf * fs)) - len(wl) // 2
                     if 0 <= i < n - len(wl):
                         reflex[i:i + len(wl)] += wl * e['reflex_uV'] * 1e-6 * amp * rng.uniform(0.6, 1.4)
-                k += 1
     comp['reflex'] = reflex
     comp['artifact'] = w * e['motion_artifact_uV'] * 1e-6
 

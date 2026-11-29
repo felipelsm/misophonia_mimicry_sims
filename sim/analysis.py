@@ -60,7 +60,7 @@ def emg(t_out, y, ref_y, t_true, truth, cfg, vib_onsets_meas, art_refs, chews):
                 b, aa = signal.iirnotch(f0, a['notch_q'], fs)
                 rf = signal.filtfilt(b, aa, rf)
     err = yf - rf
-    # reference 2: the ideal 20-250 Hz truth, aligned with a sub-sample delay search.
+    # reference 2: the ideal band-limited truth (analysis.emg_band_hz), aligned with a sub-sample delay search.
     # device vs ideal = noise + filter distortion + aliasing.
     fs_t = 1 / (t_true[1] - t_true[0])
     hi_t = min(hi, 0.49 * fs)
@@ -71,7 +71,7 @@ def emg(t_out, y, ref_y, t_true, truth, cfg, vib_onsets_meas, art_refs, chews):
                 b, aa = signal.iirnotch(f0, a['notch_q'], fs_t)
                 tr_fine = signal.filtfilt(b, aa, tr_fine)
     best, lag = -np.inf, 0.0
-    for d in np.arange(0, 0.008, 0.0001):
+    for d in np.arange(0, 0.012, 0.0001):
         c = np.dot(yf[50:-50], np.interp(t_out - d, t_true, tr_fine)[50:-50])
         if c > best:
             best, lag = c, d
@@ -92,7 +92,7 @@ def emg(t_out, y, ref_y, t_true, truth, cfg, vib_onsets_meas, art_refs, chews):
     # motor artifact: remove it pulse by pulse. art_refs are the accelerometer's motor fundamental and
     # 2nd harmonic, each with a 90-degree shifted copy, already passed through the same chip model; here
     # they get the same digital filters, so they also carry the filters' ringing. Within a window from
-    # 40 ms before to 100 ms after the pulse they can represent the artifact at any amplitude and phase,
+    # 40 ms before the pulse until well after it has died away they can represent the artifact at any amplitude and phase,
     # so project them out. The same vectors are projected out of an equal window before the pulse, so
     # both lose the same degrees of freedom. (A reflex perfectly phase-locked to the vibration would be
     # removed too, which makes the reflex test conservative.)
@@ -107,7 +107,8 @@ def emg(t_out, y, ref_y, t_true, truth, cfg, vib_onsets_meas, art_refs, chews):
                     r = signal.filtfilt(b, aa, r)
         R.append(r)
     pulse_s = cfg['hardware']['haptic']['pulse_ms'] / 1000
-    pre, L = int(0.04 * fs), int(round((pulse_s + 0.14) * fs))
+    tail_s = physio.motor_tail_s(cfg['hardware']['haptic'])
+    pre, L = int(0.04 * fs), int(round((max(pulse_s + 0.14, tail_s + 0.06)) * fs))
     s0, s1 = pre - int(0.004 * fs), pre + int(round((pulse_s + 0.02) * fs))   # where a reflex can be
     clean = yf_al.copy()
     on, base, mm = [], [], np.zeros_like(t_out, bool)
@@ -195,7 +196,7 @@ def emg(t_out, y, ref_y, t_true, truth, cfg, vib_onsets_meas, art_refs, chews):
 
 # ------------------------------------------------------------------ EDA
 def eda(t_b, g_meas, t_true, G_true, events, cfg):
-    """Skin conductance from the Grove GSR reading (already converted to siemens) vs the truth, and SCR scoring."""
+    """Skin conductance from the tinyGSR reading (already converted to siemens) vs the truth, and SCR scoring."""
     a = cfg['analysis']
     gt = np.interp(t_b, t_true, G_true)
     ok = t_b > 3
@@ -297,7 +298,8 @@ def timing(sched, cfg, accel_t, accel_y):
     when the motor really hit 50 %) and also finds each pulse in the accelerometer like the device would."""
     out = dict(pulses_commanded=int(len(sched['cmds'])))
     fs = 1 / (accel_t[1] - accel_t[0])
-    hp = signal.sosfilt(signal.butter(2, 100, 'high', fs=fs, output='sos'), accel_y)
+    # 30 Hz high-pass: keeps the ERM's vibration from early in its spin-up, removes jaw motion (< 10 Hz)
+    hp = signal.sosfilt(signal.butter(2, 30, 'high', fs=fs, output='sos'), accel_y)
     env = signal.sosfilt(signal.butter(1, 60, 'low', fs=fs, output='sos'), np.abs(hp))
     thr = 0.15 * cfg['hardware']['haptic']['vib_g']
     meas_on = []

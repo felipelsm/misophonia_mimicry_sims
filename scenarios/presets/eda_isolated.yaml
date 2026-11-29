@@ -1,0 +1,5 @@
+# Only if you get an ISO1540 I2C isolator: REF electrode on the mastoid, tinyGSR on its own isolated island
+# (ISO1540 + a separate supply, e.g. the second battery module). Listen + haptic otherwise.
+hardware:
+  myoware: {ref_connected: true}
+  tinygsr: {isolated: true}

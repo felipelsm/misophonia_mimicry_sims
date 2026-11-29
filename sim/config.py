@@ -65,9 +65,6 @@ def load(preset=None, overrides=(), base_file=None):
     for item in overrides:
         key, _, val = item.partition('=')
         set_path(cfg, key.strip(), yaml.safe_load(val))
-    # YAML reads a bare  off  as False: accept it either way
-    if cfg['hardware']['max30001'].get('ecg_dlpf_hz') is False:
-        cfg['hardware']['max30001']['ecg_dlpf_hz'] = 'bypass'
     return cfg
 
 
@@ -81,7 +78,12 @@ def range_warnings(cfg):
         if not lo <= v <= hi:
             msgs.append(f'{key} = {v} is outside the typical range {lo}-{hi}')
     # simulation-accuracy checks (not physiology)
-    fs, m = cfg['run']['sim_rate_hz'], cfg['hardware']['max30001']
-    if fs % m['ecg_rate_sps']:
-        msgs.append('run.sim_rate_hz must be a multiple of hardware.max30001.ecg_rate_sps')
+    fs, ad = cfg['run']['sim_rate_hz'], cfg['hardware']['adc']
+    if fs % ad['rate_hz']:
+        msgs.append('run.sim_rate_hz must be a multiple of hardware.adc.rate_hz')
+    if ad['rate_hz'] % ad['store_hz']:
+        msgs.append('hardware.adc.rate_hz must be a multiple of hardware.adc.store_hz')
+    if cfg['hardware']['myoware']['ref_connected'] and not cfg['hardware']['tinygsr']['isolated']:
+        msgs.append('MyoWare REF electrode connected and tinyGSR not isolated: both hold the body at different voltages, '
+                    'so expect EDA errors and DC current through the REF electrode')
     return msgs

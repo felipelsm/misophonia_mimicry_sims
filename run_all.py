@@ -29,8 +29,10 @@ PRESETS = [
     ('listen_mimic_haptic', 'listen, chew along and vibration'),
     ('mimic_only', 'no audio, chew to the rhythm'),
     ('haptic_only', 'no audio, vibration on the rhythm'),
-    ('erm_motor', 'listen + haptic with an ERM motor instead of the LRA'),
-    ('noisy_conditions', 'listen + haptic, hardware worst case (expected to fail some checks)'),
+    ('lra_motor', 'listen + haptic with a 170 Hz LRA instead of the ERM disc (comparison)'),
+    ('noisy_conditions', 'listen + haptic, hardware worst case (whatever fails is the weak spot)'),
+    ('with_ref_electrode', 'listen + haptic with the MyoWare REF electrode also attached (expected to fail EDA)'),
+    ('eda_isolated', 'listen + haptic, REF attached and the tinyGSR behind an ISO1540 (needs that part)'),
     ('dry_skin', 'listen + haptic, low skin conductance'),
     ('sweaty_skin', 'listen + haptic, high skin conductance'),
 ]

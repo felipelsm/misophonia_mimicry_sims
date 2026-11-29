@@ -1,0 +1,144 @@
+{
+ "config": {
+  "conditions": [
+   "rest"
+  ],
+  "duration_s": 45
+ },
+ "timing": {
+  "pulses_commanded": 0,
+  "pulses_seen_by_accel": 0,
+  "motor_t50_ms": 16.593880774317785
+ },
+ "emg": {
+  "delay_ms": 4.1000000000000005,
+  "noise_uVrms": 0.7246856522580127,
+  "fidelity_snr_db": 7.5863381450269305,
+  "hum_uVrms": 0.06521837487391996,
+  "true_power_above_nyquist_pct": 2.1442292610266955,
+  "artifact_removed_db": NaN,
+  "trial_rms_uV": 1.9644089785143362,
+  "baseline_rms_uV": 1.9600088347352864,
+  "involuntary_diff_uV": 0.004400143779049768,
+  "involuntary_p": 0.799167003877493,
+  "involuntary_detected": false,
+  "involuntary_present": false,
+  "offset_mV": 40.01883501165,
+  "input_cm_V": -1.2290346027398862,
+  "out_clipped_fraction": 0.0,
+  "adc_clipped_fraction": 0.0
+ },
+ "eda": {
+  "error_pct": 0.03278167639424456,
+  "noise_uS": 0.001886038685944308,
+  "scr_true": 0,
+  "scr_found": 1,
+  "scr_hits": 0,
+  "scr_false": 0,
+  "scr_hit_rate": 1.0,
+  "scr_spont_true": 2,
+  "scr_spont_hits": 1,
+  "scr_amp_error_pct": NaN,
+  "per_trial": [
+   {
+    "type": "rest",
+    "measured_uS": 0.012556857631126128,
+    "true_uS": 0.008316666666667114
+   }
+  ],
+  "scr_trial_error_uS": 0.004240190964459014,
+  "gsr_min_V": 0.985203381,
+  "gsr_max_V": 1.01106869,
+  "gsr_clipped": false,
+  "gsr_fsr_V": 2.048,
+  "gsr_calibration_resid_mV": 0.0067765334899050345
+ },
+ "ppg": {
+  "beats_f1": 0.9908256880733944,
+  "hr_measured_bpm": 72.28915662650617,
+  "hr_true_bpm": 72.3578978809402,
+  "hr_error_bpm": 0.06874125443403045,
+  "adc_clipped": false
+ },
+ "safety": {
+  "ref_current_uA_dc": 1.2488552765709519e-06,
+  "ref_current_uA_rms_ac": 2.0896630694420297e-09,
+  "eda_current_uA_dc": 4.052083502709871,
+  "max_electrode_current_uA_dc": 4.052083502709871
+ },
+ "checks": [
+  {
+   "check": "EMG noise floor (\u00b5V rms)",
+   "value": 0.72,
+   "target": "\u2264 3.0",
+   "passed": true
+  },
+  {
+   "check": "EMG 60 Hz hum before the notch (\u00b5V rms)",
+   "value": 0.07,
+   "target": "\u2264 10.0",
+   "passed": true
+  },
+  {
+   "check": "  MyoWare inputs vs its reference, no REF electrode (V)",
+   "value": -1.23,
+   "target": "(info: bench test)",
+   "passed": true
+  },
+  {
+   "check": "EMG never clipped (MyoWare output, ADC) (%)",
+   "value": 0.0,
+   "target": "0 %",
+   "passed": true
+  },
+  {
+   "check": "Jaw activity in trial > baseline = expected",
+   "value": "False (p = 0.799)",
+   "target": "False",
+   "passed": true
+  },
+  {
+   "check": "Skin conductance error, tinyGSR (%)",
+   "value": 0.03,
+   "target": "\u2264 3.0",
+   "passed": true
+  },
+  {
+   "check": "tinyGSR reading inside the TLA2022 range (V)",
+   "value": "0.985-1.011",
+   "target": "0.015-2.048",
+   "passed": true
+  },
+  {
+   "check": "  spontaneous SCRs found",
+   "value": "1/2",
+   "target": "(info only)",
+   "passed": true
+  },
+  {
+   "check": "SCR size per trial, worst error (\u00b5S)",
+   "value": 0.0042,
+   "target": "\u2264 0.02",
+   "passed": true
+  },
+  {
+   "check": "Heart rate error (bpm)",
+   "value": 0.07,
+   "target": "\u2264 3",
+   "passed": true
+  },
+  {
+   "check": "DC current through the EMG REF electrode (\u00b5A)",
+   "value": 0.0,
+   "target": "< 1",
+   "passed": true
+  },
+  {
+   "check": "Largest DC current through any electrode (\u00b5A)",
+   "value": 4.052,
+   "target": "< 10",
+   "passed": true
+  }
+ ],
+ "runtime_s": 15.6
+}

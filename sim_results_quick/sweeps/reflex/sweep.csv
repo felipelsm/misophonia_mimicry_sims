@@ -1,0 +1,7 @@
+value,seed,all_checks_passed,emg.reflex_detected,emg.reflex_increase_uV
+0,1000,True,False,0.263941146360148
+0,1001,True,False,0.20289663024612004
+4,1000,True,True,0.5158417448127598
+4,1001,True,True,0.5215742532805129
+15,1000,True,True,2.673469892180075
+15,1001,True,True,2.865772015394958

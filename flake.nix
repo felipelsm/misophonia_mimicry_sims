@@ -1,5 +1,5 @@
 {
-  description = "Mimicry wearable simulator: MAX30001G (EMG + EDA), MAX86141, mic, closed haptic loop";
+  description = "Mimicry wearable simulator: MyoWare 2.0 EMG, tinyGSR EDA, MAX30102 PPG, DRV2605L + ERM haptics";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

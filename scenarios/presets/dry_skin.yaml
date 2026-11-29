@@ -1,2 +1,2 @@
-# Low skin conductance: tiny conductance changes, the Grove output sits close to its "nothing connected" level.
+# Low skin conductance: near the bottom of what the tinyGSR covers with the baseline pot at 0.30 V (about 1.2 uS).
 eda: {scl_uS: 1.5, scr_amp_uS: {chewing: 0.10, unpleasant: 0.07, neutral: 0.02, silence: 0.0}}

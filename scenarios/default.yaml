@@ -1,4 +1,4 @@
-# Default scenario for the mimicry wearable simulator (no-microphone design).
+# Default scenario for the mimicry wearable simulator (standalone, parts as ordered, MyoWare REF electrode left off).
 # Every number here can be overridden by a preset (scenarios/presets/*.yaml)
 # or from the command line:  python run.py --set eda.scl_uS=12 --set emg.reflex_uV=0
 # Typical physiological ranges are given in the comments; values outside them
@@ -7,18 +7,18 @@
 run:
   duration_s: 45          # simulated time
   seed: 1                 # change to get a different random realization
-  sim_rate_hz: 10240      # analog simulation rate (= 20 x 512 so the ECG channel decimates evenly)
-  keep_spice_data: false  # true keeps the big ngspice waveform files (about 50 MB per run)
+  sim_rate_hz: 16000      # analog simulation rate (= 2 x the 8 kHz EMG ADC rate)
+  keep_spice_data: false  # true keeps the big ngspice waveform files (about 100 MB per run)
 
 protocol:
   # One condition per session: quiet baseline, one trial, quiet recovery.
-  #   clip:   chewing | neutral | unpleasant | silence   (which audio file the laptop plays)
+  #   clip:   chewing | neutral | unpleasant | silence   (which clip the STM32 plays from flash)
   #   audio:  true = the participant hears it, false = muted (bite timing is still used)
   #   haptic: true = motor pulse on every bite of the clip
   #   mimic:  true = the participant chews along
   trials:
     - {clip: chewing, start_s: 8, length_s: 20, audio: true, haptic: true, mimic: false}
-  haptic_timing: scheduled  # scheduled = laptop triggers each bite | random = same number of pulses at random times
+  haptic_timing: scheduled  # scheduled = a pulse on each bite | random = same number of pulses at random times
 
 trigger:
   source: onboard         # onboard = the STM32 plays the clip from flash and fires the motor on its own timer
@@ -46,17 +46,18 @@ emg:                      # jaw (masseter) surface EMG, differential at the elec
   reflex_latency_ms: 8    # 6-12
   reflex_fire_prob: 0.6   # probability a motor unit fires on each vibration cycle
   motion_artifact_uV: 60  # vibration picked up directly by the electrodes, 0-300
-  electrode_offset_mV: 40 # half-cell mismatch, 0-300 (design limit 650)
+  electrode_offset_mV: 40 # half-cell mismatch, 0-300 (the MyoWare removes it; its DC limit is not published)
   offset_drift_mV_per_min: 2
 
 electrodes:               # electrode + skin impedance (R || C)
   jaw_R_kohm: 100         # 10-500 (prepped skin)
   jaw_C_nF: 47
-  jaw_mismatch: 0.5       # E- impedance = E+ x (1 + mismatch)
-  mastoid_R_kohm: 100
+  jaw_mismatch: 0.5       # END impedance = MID x (1 + mismatch)
+  mastoid_R_kohm: 100     # MyoWare REF electrode
   mastoid_C_nF: 47
+  palm_C_nF: 47           # capacitance of each tinyGSR palm electrode site (its resistance comes from eda.scl_uS)
 
-eda:                      # skin conductance between the two finger electrodes
+eda:                      # skin conductance between the two palm electrodes
   scl_uS: 5               # tonic level, typical 2-20 (1-50 possible)
   scr_amp_uS: {chewing: 0.30, unpleasant: 0.20, neutral: 0.05, silence: 0.0}   # SCR to the sound alone, 0.02-1
   scr_no_audio_uS: {haptic: 0.05, mimic: 0.03}   # small arousal from vibration / chewing with no sound
@@ -90,60 +91,77 @@ body:
   circuit_to_earth_pF: 50 # battery-powered device
 
 hardware:
-  input_protection: {series_R_kohm: 47, cm_pF: 47, diff_pF: 470}
-  vcm_bias_R_kohm: 200    # MAX30001 VCM -> mastoid (>= 200 k per datasheet)
-  max30001:
-    # ProtoCentral MAX30001 breakout (plain MAX30001): only its ECG channel is used, for the jaw EMG
-    ecg_gain: 80          # 20 | 40 | 80 | 160
-    ecg_rate_sps: 512     # 128 | 256 | 512
-    ecg_analog_hpf_hz: 0.5  # set by the CHPF capacitor: 0.05 | 0.5 | 5
-    ecg_dlpf_hz: bypass   # bypass | 40 | 100 | 150
-    ecg_dhpf_hz: 0.5      # 0.5 | bypass
-    ecg_noise_uVrms: 1.0  # ASSUMPTION for the full 0-256 Hz band; measure on the bench
-    ecg_vref_V: 1.0       # ASSUMPTION for full scale (+-Vref/gain)
-    ecg_ac_range_mVpp: 65
-    ecg_offset_range_mV: 650
-    decimation: sinc3     # ASSUMPTION: the datasheet does not give the decimation filter
-  grove_gsr:              # Seeed Grove GSR 101020052 -> STM32 ADC (EDA, DC method)
-    r0_kohm: 20           # reference resistance behind Seeed's conversion formula (calibrate with known resistors)
-    supply_V: 3.3         # power it from +3V3, the same as the ADC reference, so the reading is ratiometric
-    output_noise_mVrms: 1.0   # ASSUMPTION: LM324 + wiring noise at the output, up to 50 Hz; measure with a fixed resistor
-    adc_bits: 12          # effective bits of the STM32 ADC reading (16-bit ADC, ~12 clean bits; ASSUMPTION)
-    rate_hz: 100
-    calibration_error_pct: 1.0   # how well you know R0 after calibrating with 2-3 known resistors
-  max30101:               # SparkFun SEN-16474 PPG board (MAX30101 + MAX32664 hub), I2C
+  myoware:                # MyoWare 2.0 Muscle Sensor + Cable Shield, RAW output -> STM32 ADC
+    supply_V: 3.3         # powered from +3V3 (through R3/C5), the same as the ADC reference
+    gain: 200             # RAW gain (MyoWare 2.0 Advanced Guide)
+    hpf_hz: 20.8          # active 1st-order high-pass (Advanced Guide)
+    lpf_hz: 498.4         # active 1st-order low-pass (Advanced Guide)
+    cmrr_db: 140          # Advanced Guide ("CMMR 140 dB")
+    input_impedance_Gohm: 100   # ASSUMPTION: the 2.0 guide prints "800" with no unit; MyoWare 1.0 lists 110 GOhm
+    input_capacitance_pF: 5     # ASSUMPTION
+    noise_nV_rtHz: 50     # ASSUMPTION: input-referred noise density (not published); about 1.4 uV rms in the band
+    output_swing_V: 0.02  # ASSUMPTION: RAW can swing to within 20 mV of 0 V and the supply
+    ref_V: 1.65           # ASSUMPTION: the REF electrode is held at supply/2 (RAW is centred there; not documented).
+    ref_connected: false  # false = REF electrode left off: the tinyGSR's grounded palm electrode is the body's only
+                          # reference (no new parts). true = REF on the mastoid, which fights the tinyGSR unless it is isolated
+  adc:                    # STM32H723 ADC1 reading MyoWare RAW, then firmware decimation
+    rate_hz: 8000         # sampling rate (hardware oversampling is fine too)
+    bits: 16
+    vref_V: 3.3
+    noise_uVrms: 120      # ASSUMPTION: about 13 effective bits at 16-bit; measure with the input tied to 1.65 V
+    rc_R_ohm: 1000        # R1 on the schematic
+    rc_C_nF: 10           # C1 on the schematic
+    store_hz: 2000        # FIR low-pass (0.4 x store_hz) and keep every 4th sample
+    fir_taps: 63
+  tinygsr:                # ProtoCentral tinyGSR (circuit from its published schematic), TLA2022 over I2C
+    supply_V: 3.3         # 3.3 V keeps the skin current under 8.25 uA even with the leads shorted (5 V: 12.5 uA)
+    isolated: false       # false = on the main ground, as ordered. true = on its own island (ISO1540 I2C isolator +
+                          # isolated supply), only needed if the MyoWare REF electrode is used
+    iso_capacitance_pF: 30      # ASSUMPTION: DC-DC + ISO1540 barrier capacitance
+    baseline_V: 0.30      # baseline pot setting, set once and left alone: covers about 1.2-22 uS
+    fsr_V: auto           # TLA2022 range: 0.512 | 1.024 | 2.048 | auto (firmware picks at session start)
+    rate_sps: 128         # ProtoCentral's setting
+    adc_noise_uVrms: 30   # ASSUMPTION: below one LSB (TLA2022 noise is not published)
+    adc_input_impedance_Mohm: 710   # ASSUMPTION (ADS1015-family value at the low FSRs); calibration absorbs it
+    opamp_swing_V: 0.01   # ASSUMPTION: LMV324 output reaches within 10 mV of the rails at this light load
+    tolerance_pct: 1      # resistor tolerance on the board; the calibration removes it
+    calibration_resistors_kohm: [68, 100, 200, 470]   # bench calibration, any 3+ values between about 50k and 500k
+  max30102:               # MAX30102 heart-rate module, I2C
     rate_sps: 100
-    adc_bits: 18
-    full_scale_nA: 16384  # 2048 | 4096 | 8192 | 16384
-    noise_nA: 2.0         # ASSUMPTION
-    alc_max_uA: 200       # ambient light cancellation handles up to 200 uA
-    ambient_rejection_db: 60   # ASSUMPTION: the datasheet gives no dB figure
-  accel: {odr_hz: 1344, noise_mg: 4, lsb_mg: 1, range_g: 2}
-  haptic:                 # Vybronics VG1040003D LRA (170 Hz) on a DRV2605L
-    lra_freq_hz: 170
-    pulse_ms: 40
-    rise_ms: 12           # LRA with overdrive ~10-15 ms (an ERM is ~30-60 ms)
-    brake_ms: 8
+    adc_bits: 18          # datasheet: 18 bits at 411 us pulse width
+    full_scale_nA: 16384  # datasheet: 2048 | 4096 | 8192 | 16384
+    noise_nA: 2.0         # ASSUMPTION (not published)
+    alc_max_uA: 200       # datasheet: ambient light cancellation up to 200 uA
+    ambient_rejection_db: 60   # ASSUMPTION: the datasheet gives counts, not dB
+  accel: {odr_hz: 1344, noise_mg: 4, lsb_mg: 1, range_g: 2}   # LIS3DH
+  haptic:                 # Adafruit 1201 ERM disc on a DRV2605L
+    motor: erm            # erm | lra
+    vib_freq_hz: 150      # ASSUMPTION: steady-state vibration frequency at the rated voltage you program
+                          # (Adafruit: about 11000 rpm = 183 Hz at 5 V; lower at lower voltage). Measure it
+    pulse_ms: 60          # drive time per bite
+    rise_ms: 35           # ASSUMPTION: 10-90 % vibration amplitude with DRV2605L overdrive. Measure it
+    brake_ms: 20          # ASSUMPTION: 90-10 % with active braking. Measure it
     trigger_ms: 0.05      # STM32 GPIO -> DRV2605L IN/TRIG pin (an I2C GO command is ~0.3)
-    start_jitter_ms: 1.0  # pulse-to-pulse variation in when the motor actually starts (ASSUMPTION: measure)
-    vib_g: 1.0            # vibration amplitude at the accelerometer
+    start_jitter_ms: 2.0  # ASSUMPTION: pulse-to-pulse variation in when the motor starts. Measure it
+    vib_g: 1.0            # steady-state vibration amplitude at the accelerometer
 
 analysis:
-  emg_band_hz: [20, 250]
+  emg_band_hz: [20, 450]
   notch_60hz: true        # notches at 60, 120, 180 and 240 Hz
   notch_q: 10             # lower Q = wider notch but much shorter ringing after each motor pulse
-  motor_blank_ms: 90      # EMG ignored from each motor onset to this long after (pulse + braking)
+  motor_blank_ms: 130     # EMG ignored from each motor onset to this long after (pulse + braking)
   reflex_min_increase_uV: 0.5   # a reflex must raise the pulse-window EMG by at least this much (and p < 0.05)
   scr_min_uS: 0.02        # smallest SCR counted
 
 targets:                  # pass/fail limits in the report
   emg_noise_uVrms: 3.0
-  emg_hum_uVrms: 10.0     # 60 Hz BEFORE the notch. The MAX30001 has no driven-right-leg, so some hum is
-                          # expected; the notch removes it and the noise-floor check covers what is left
-  eda_error_pct: 3.0       # Grove DC method: calibration + noise
+  emg_hum_uVrms: 10.0     # 60 Hz BEFORE the notch. No driven right leg, so some hum is expected;
+                          # the notch removes it and the noise-floor check covers what is left
+  eda_error_pct: 3.0       # tinyGSR after the resistor calibration
   scr_hit_rate: 0.9        # stimulus-locked SCRs
   scr_trial_error_uS: 0.02 # per-trial SCR amplitude, measured vs true
   timing_median_ms: 10     # |median| of (50 % vibration - sound at the ear)
   timing_p90_ms: 20        # 90 % of pulses within this many ms of the sound
   hr_error_bpm: 3
-  patient_current_uA: 10
+  patient_current_uA: 10   # largest DC current through any electrode
+  ref_current_uA: 1        # DC current through the EMG REF electrode (more = the sensors fight over the body)

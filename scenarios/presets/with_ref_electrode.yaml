@@ -1,0 +1,4 @@
+# The MyoWare REF electrode on the mastoid AND the tinyGSR on the main ground (listen + haptic otherwise).
+# Both hold the body at different voltages: expected to FAIL the EDA and REF-current checks.
+hardware:
+  myoware: {ref_connected: true}

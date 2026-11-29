@@ -1,0 +1,187 @@
+{
+ "run": {
+  "duration_s": 45,
+  "seed": 1,
+  "sim_rate_hz": 16000,
+  "keep_spice_data": false
+ },
+ "protocol": {
+  "trials": [
+   {
+    "clip": "chewing",
+    "start_s": 8,
+    "length_s": 20,
+    "audio": true,
+    "haptic": true,
+    "mimic": false
+   }
+  ],
+  "haptic_timing": "scheduled"
+ },
+ "trigger": {
+  "source": "onboard",
+  "onboard_audio_delay_ms": 8,
+  "audio_latency_ms": 30,
+  "audio_latency_sd_ms": 4,
+  "compensation_ms": 30,
+  "trigger_latency_ms": 1.0,
+  "trigger_jitter_ms": 1.0,
+  "motor_delay_assumed_ms": "auto",
+  "target_offset_ms": 0
+ },
+ "emg": {
+  "rest_uVrms": 3,
+  "involuntary_uVrms": 8,
+  "involuntary_delay_ms": 150,
+  "chew_burst_uVrms": 300,
+  "mimic_asynchrony_ms": 0,
+  "mimic_jitter_ms": 60,
+  "reflex_uV": 15,
+  "reflex_latency_ms": 8,
+  "reflex_fire_prob": 0.6,
+  "motion_artifact_uV": 60,
+  "electrode_offset_mV": 40,
+  "offset_drift_mV_per_min": 2
+ },
+ "electrodes": {
+  "jaw_R_kohm": 100,
+  "jaw_C_nF": 47,
+  "jaw_mismatch": 0.5,
+  "mastoid_R_kohm": 100,
+  "mastoid_C_nF": 47,
+  "palm_C_nF": 47
+ },
+ "eda": {
+  "scl_uS": 1.5,
+  "scr_amp_uS": {
+   "chewing": 0.1,
+   "unpleasant": 0.07,
+   "neutral": 0.02,
+   "silence": 0.0
+  },
+  "scr_no_audio_uS": {
+   "haptic": 0.05,
+   "mimic": 0.03
+  },
+  "condition_factor": {
+   "haptic": 1.0,
+   "mimic": 1.0
+  },
+  "scr_latency_s": 2.0,
+  "scr_rise_s": 1.0,
+  "scr_half_recovery_s": 4,
+  "ns_scr_per_min": 2,
+  "ns_scr_amp_uS": 0.04,
+  "drift_uS_per_min": 0.1
+ },
+ "ppg": {
+  "hr_bpm": 72,
+  "hrv_ms": 40,
+  "dc_uA": 10,
+  "perfusion_index_pct": 1.0,
+  "ambient_uA": 5,
+  "ambient_flicker_pct": 10,
+  "motion_noise_pct": 0.0
+ },
+ "audio": {
+  "bite_rate_hz": 1.5,
+  "bite_jitter": 0.12,
+  "speaker_distance_m": 1.0
+ },
+ "body": {
+  "mains_vrms": 120,
+  "mains_coupling_pF": 3,
+  "body_to_earth_pF": 200,
+  "circuit_to_earth_pF": 50
+ },
+ "hardware": {
+  "myoware": {
+   "supply_V": 3.3,
+   "gain": 200,
+   "hpf_hz": 20.8,
+   "lpf_hz": 498.4,
+   "cmrr_db": 140,
+   "input_impedance_Gohm": 100,
+   "input_capacitance_pF": 5,
+   "noise_nV_rtHz": 50,
+   "output_swing_V": 0.02,
+   "ref_V": 1.65,
+   "ref_connected": false
+  },
+  "adc": {
+   "rate_hz": 8000,
+   "bits": 16,
+   "vref_V": 3.3,
+   "noise_uVrms": 120,
+   "rc_R_ohm": 1000,
+   "rc_C_nF": 10,
+   "store_hz": 2000,
+   "fir_taps": 63
+  },
+  "tinygsr": {
+   "supply_V": 3.3,
+   "isolated": false,
+   "iso_capacitance_pF": 30,
+   "baseline_V": 0.3,
+   "fsr_V": "auto",
+   "rate_sps": 128,
+   "adc_noise_uVrms": 30,
+   "adc_input_impedance_Mohm": 710,
+   "opamp_swing_V": 0.01,
+   "tolerance_pct": 1,
+   "calibration_resistors_kohm": [
+    68,
+    100,
+    200,
+    470
+   ]
+  },
+  "max30102": {
+   "rate_sps": 100,
+   "adc_bits": 18,
+   "full_scale_nA": 16384,
+   "noise_nA": 2.0,
+   "alc_max_uA": 200,
+   "ambient_rejection_db": 60
+  },
+  "accel": {
+   "odr_hz": 1344,
+   "noise_mg": 4,
+   "lsb_mg": 1,
+   "range_g": 2
+  },
+  "haptic": {
+   "motor": "erm",
+   "vib_freq_hz": 150,
+   "pulse_ms": 60,
+   "rise_ms": 35,
+   "brake_ms": 20,
+   "trigger_ms": 0.05,
+   "start_jitter_ms": 2.0,
+   "vib_g": 1.0
+  }
+ },
+ "analysis": {
+  "emg_band_hz": [
+   20,
+   450
+  ],
+  "notch_60hz": true,
+  "notch_q": 10,
+  "motor_blank_ms": 130,
+  "reflex_min_increase_uV": 0.5,
+  "scr_min_uS": 0.02
+ },
+ "targets": {
+  "emg_noise_uVrms": 3.0,
+  "emg_hum_uVrms": 10.0,
+  "eda_error_pct": 3.0,
+  "scr_hit_rate": 0.9,
+  "scr_trial_error_uS": 0.02,
+  "timing_median_ms": 10,
+  "timing_p90_ms": 20,
+  "hr_error_bpm": 3,
+  "patient_current_uA": 10,
+  "ref_current_uA": 1
+ }
+}

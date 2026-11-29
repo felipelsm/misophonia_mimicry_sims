@@ -1,0 +1,176 @@
+{
+ "config": {
+  "conditions": [
+   "chewing audio + haptic"
+  ],
+  "duration_s": 45
+ },
+ "timing": {
+  "pulses_commanded": 30,
+  "pulses_seen_by_accel": 30,
+  "motor_t50_ms": 16.593880774317785,
+  "timing_pulses": 30,
+  "error_median_ms": 0.3943065208655838,
+  "error_p90_ms": 2.507779743330119,
+  "error_sd_ms": 1.6164666015496227
+ },
+ "emg": {
+  "delay_ms": 4.1000000000000005,
+  "noise_uVrms": 0.7233179400572101,
+  "fidelity_snr_db": -5.580370127299043,
+  "hum_uVrms": 0.1783997596266244,
+  "true_power_above_nyquist_pct": 1.9440962234278916,
+  "artifact_removed_db": 23.60470442235914,
+  "reflex_increase_uV": 2.8293636834773492,
+  "reflex_p": 1.569078270481897e-19,
+  "reflex_detected": true,
+  "reflex_present": true,
+  "trial_rms_uV": 2.1922086223713486,
+  "baseline_rms_uV": 1.9691431388116662,
+  "involuntary_diff_uV": 0.2230654835596824,
+  "involuntary_p": 0.002326882135868784,
+  "involuntary_detected": true,
+  "involuntary_present": true,
+  "offset_mV": 40.1148185008375,
+  "input_cm_V": -0.6982545098234361,
+  "out_clipped_fraction": 0.0,
+  "adc_clipped_fraction": 0.0
+ },
+ "eda": {
+  "error_pct": 60.96534463467995,
+  "noise_uS": 0.03852310842797818,
+  "scr_true": 1,
+  "scr_found": 2,
+  "scr_hits": 1,
+  "scr_false": 0,
+  "scr_hit_rate": 1.0,
+  "scr_spont_true": 1,
+  "scr_spont_hits": 1,
+  "scr_amp_error_pct": 51.654336196457415,
+  "per_trial": [
+   {
+    "type": "chewing audio + haptic",
+    "measured_uS": 0.1434805124871268,
+    "true_uS": 0.30391121808714655
+   }
+  ],
+  "scr_trial_error_uS": 0.16043070560001976,
+  "gsr_min_V": 1.66829376,
+  "gsr_max_V": 1.71755129,
+  "gsr_clipped": false,
+  "gsr_fsr_V": 2.048,
+  "gsr_calibration_resid_mV": 0.0067765334899050345
+ },
+ "ppg": {
+  "beats_f1": 1.0,
+  "hr_measured_bpm": 72.28915662650617,
+  "hr_true_bpm": 72.65846637880917,
+  "hr_error_bpm": 0.36930975230299623,
+  "adc_clipped": false
+ },
+ "safety": {
+  "ref_current_uA_dc": 7.189103093442529,
+  "ref_current_uA_rms_ac": 0.054744736990504035,
+  "eda_current_uA_dc": 9.489537905891721,
+  "max_electrode_current_uA_dc": 9.489537905891721
+ },
+ "checks": [
+  {
+   "check": "EMG noise floor (\u00b5V rms)",
+   "value": 0.72,
+   "target": "\u2264 3.0",
+   "passed": true
+  },
+  {
+   "check": "EMG 60 Hz hum before the notch (\u00b5V rms)",
+   "value": 0.18,
+   "target": "\u2264 10.0",
+   "passed": true
+  },
+  {
+   "check": "EMG never clipped (MyoWare output, ADC) (%)",
+   "value": 0.0,
+   "target": "0 %",
+   "passed": true
+  },
+  {
+   "check": "Jaw activity in trial > baseline = expected",
+   "value": "True (p = 0.00233)",
+   "target": "True",
+   "passed": true
+  },
+  {
+   "check": "Vibration reflex detected = present",
+   "value": "True (+2.83 \u00b5V, p = 1.57e-19)",
+   "target": "True",
+   "passed": true
+  },
+  {
+   "check": "Skin conductance error, tinyGSR (%)",
+   "value": 60.97,
+   "target": "\u2264 3.0",
+   "passed": false
+  },
+  {
+   "check": "tinyGSR reading inside the TLA2022 range (V)",
+   "value": "1.668-1.718",
+   "target": "0.015-2.048",
+   "passed": true
+  },
+  {
+   "check": "Stimulus SCRs found",
+   "value": "1/1, 0 false",
+   "target": "\u2265 90%, 0 false",
+   "passed": true
+  },
+  {
+   "check": "  spontaneous SCRs found",
+   "value": "1/1",
+   "target": "(info only)",
+   "passed": true
+  },
+  {
+   "check": "SCR size per trial, worst error (\u00b5S)",
+   "value": 0.1604,
+   "target": "\u2264 0.02",
+   "passed": false
+  },
+  {
+   "check": "Every motor pulse seen by the accelerometer",
+   "value": "30/30",
+   "target": "all",
+   "passed": true
+  },
+  {
+   "check": "50 % vibration vs sound at the ear, median (ms)",
+   "value": 0.4,
+   "target": "|x| \u2264 10",
+   "passed": true
+  },
+  {
+   "check": "  90 % of pulses within (ms)",
+   "value": 2.5,
+   "target": "\u2264 20",
+   "passed": true
+  },
+  {
+   "check": "Heart rate error (bpm)",
+   "value": 0.37,
+   "target": "\u2264 3",
+   "passed": true
+  },
+  {
+   "check": "DC current through the EMG REF electrode (\u00b5A)",
+   "value": 7.189,
+   "target": "< 1",
+   "passed": false
+  },
+  {
+   "check": "Largest DC current through any electrode (\u00b5A)",
+   "value": 9.49,
+   "target": "< 10",
+   "passed": true
+  }
+ ],
+ "runtime_s": 15.1
+}

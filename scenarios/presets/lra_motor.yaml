@@ -1,0 +1,4 @@
+# Swap the ERM disc for a 170 Hz LRA (e.g. Vybronics VG1040003D) on the same DRV2605L, for comparison:
+# faster start-up and a fixed frequency. The firmware corrects for the motor delay IF you measure it.
+hardware:
+  haptic: {motor: lra, vib_freq_hz: 170, pulse_ms: 40, rise_ms: 12, brake_ms: 8, start_jitter_ms: 1.0}

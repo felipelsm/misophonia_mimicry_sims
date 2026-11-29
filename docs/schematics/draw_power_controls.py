@@ -1,13 +1,11 @@
-"""Power and controls drawings for the wearable as ordered (parts list Mimicry_Parts_List_PlanB, Nov 29 version).
+"""Power and controls drawings (parts as ordered).
 
-  python docs/battery/draw_battery_circuit.py  ->  1_power.png, 2_buttons_leds_audio.png, Mimicry_Battery_Circuit_PlanB.pdf
+  python docs/schematics/draw_power_controls.py  ->  1_power.png, 2_buttons_leds_audio.png
 """
 import os
 
 import matplotlib
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
 import schemdraw
 import schemdraw.elements as elm
 
@@ -141,17 +139,4 @@ T(d, (-6.5, -4.8), 'Clips: 16 kHz, 16-bit mono = 32 kB/s, so a 20 s clip is abou
   GREY, FS - 2, ha='left', va='top')
 d.save(OUT + '2_buttons_leds_audio.png', dpi=160)
 
-# ======================================================================= PDF with both pages
-with PdfPages(OUT + 'Mimicry_Battery_Circuit_PlanB.pdf') as pdf:
-    for name in ('1_power.png', '2_buttons_leds_audio.png'):
-        img = plt.imread(OUT + name)
-        h, w = img.shape[:2]
-        fig = plt.figure(figsize=(w / 160, h / 160), dpi=160)
-        fig.add_axes([0, 0, 1, 1]).imshow(img)
-        fig.axes[0].axis('off')
-        pdf.savefig(fig)
-        plt.close(fig)
-for stale in ('power.png', 'controls.png'):
-    if os.path.exists(OUT + stale):
-        os.remove(OUT + stale)
 print('ok')

@@ -3,7 +3,9 @@
 Hardware: Nucleo-H723ZG, MyoWare 2.0 + Cable Shield (jaw EMG, analog), ProtoCentral tinyGSR (EDA, I2C),
 MAX30102 module (PPG, I2C), LIS3DH, DRV2605L + ERM disc motor, MAX98357A + speaker, W25Q128 flash,
 LiPo battery module (USB-C charging, 5 V output), PTC fuse, buttons.
-NOTE: the simulator still models the earlier MAX30001 / Grove GSR design; this sheet is the build.
+The MyoWare REF electrode is left OFF: the tinyGSR holds one palm electrode at ground, and two electrodes
+holding the body at different voltages would fight (EDA error + DC current through the body). With REF off,
+the tinyGSR's palm electrode is the body's only reference. The simulator (sim/) models exactly this circuit.
 
 Wires inside a block are drawn; connections between blocks use net labels (same name = connected).
 Run:  python docs/schematics/draw_unified_schematic.py   ->  Mimicry_Unified_Schematic.png / .pdf
@@ -18,7 +20,9 @@ import schemdraw.elements as elm
 OUT = os.path.dirname(os.path.abspath(__file__))
 FS = 15
 INK, BLUE, ORANGE, GREEN, RED, GREY, PURPLE = '#1f1f1e', '#2a78d6', '#d0571f', '#1b8f63', '#c0392b', '#6b6a66', '#7b4fb0'
-NET_COL = {'+5V': RED, '+3V3': GREEN, 'GND': INK}
+ISO = '#b8336a'
+NET_COL = {'+5V': RED, '+3V3': GREEN, 'GND': INK, '+3V3_ISO': ISO, 'GND_ISO': ISO, 'SCL_ISO': ISO,
+           'SDA_ISO': ISO, '5V_ISO': ISO}
 
 d = schemdraw.Drawing(show=False)
 d.config(unit=2.0, fontsize=FS, lw=1.1)
@@ -82,7 +86,7 @@ def block(x0, y_top, w, title, left=(), right=(), color=ORANGE, sub=None, pitch=
 
 
 # =========================================================================== title
-T((-1, 47.6), 'Mimicry wearable: unified schematic (as ordered)', INK, FS + 8, ha='left')
+T((-1, 47.6), 'Mimicry wearable: unified schematic', INK, FS + 8, ha='left')
 T((-1, 46.6), 'Battery powered; nothing connects to a laptop during a session.  Same net name = connected.  '
   'Nucleo pins are labeled by function: assign the actual pins in STM32CubeMX (suggestions in the notes).',
   GREY, FS, ha='left')
@@ -163,8 +167,10 @@ T((41, 45.1), '3  Sensors', GREY, FS + 3, ha='left')
 my, _ = block(44.5, 44.0, 8.2, 'MyoWare 2.0 + Cable Shield', left=[('+ (VIN)', 'MYO_VIN'), ('− (GND)', 'GND'), ('RAW', 'MYO_RAW'),
                                                                   ('ENV', 'MYO_ENV')],
               right=[('MID (tip)', None), ('END (ring)', None), ('REF (sleeve)', None)], sub='jaw EMG, analog outputs')
-for k, nm in (('MID (tip)', 'masseter, middle'), ('END (ring)', 'masseter, end'), ('REF (sleeve)', 'mastoid / jaw bone')):
+for k, nm in (('MID (tip)', 'masseter, middle'), ('END (ring)', 'masseter, end')):
     d.add(elm.Dot(open=True).at(my[k]).color(ORANGE)); T((my[k][0] + 0.4, my[k][1]), nm, ORANGE, FS - 1, ha='left')
+d.add(elm.Dot(open=True).at(my['REF (sleeve)']).color(RED))
+T((my['REF (sleeve)'][0] + 0.4, my['REF (sleeve)'][1]), 'LEAVE OFF (see notes)', RED, FS - 1, ha='left')
 T((57.5, 36.2), '3.5 mm TRS cable to 3 Ag/AgCl snap electrodes.\nRAW is centered at about VIN/2: sample 8 kHz, store 2 kHz.\n'
   'ENV is the smoothed envelope (optional).', GREY, FS - 3)
 # tinyGSR
@@ -172,9 +178,9 @@ tg, _ = block(44.5, 33.4, 8.2, 'ProtoCentral tinyGSR', left=[('VCC', '+3V3'), ('
               right=[('RA', None), ('RL', None)], sub='EDA, TLA2022 ADC, I²C 0x49')
 for k in ('RA', 'RL'):
     d.add(elm.Dot(open=True).at(tg[k]).color(ORANGE))
-T((tg['RA'][0] + 0.4, (tg['RA'][1] + tg['RL'][1]) / 2), '2 Ag/AgCl electrodes\n(palm / fingers)', ORANGE, FS - 1, ha='left')
-T((48.6, 24.3), 'Qwiic; ProtoCentral\'s example powers it from 5 V:\ncheck its docs before using 3.3 V.  Set its baseline\n'
-  'pot so the reading sits mid-range.  Backup: Grove GSR.', GREY, FS - 3)
+T((tg['RA'][0] + 0.4, (tg['RA'][1] + tg['RL'][1]) / 2), '2 Ag/AgCl electrodes\n(palm, one hand)', ORANGE, FS - 1, ha='left')
+T((48.6, 25.6), 'Qwiic. Powered from +3V3: skin current stays under 8.25 µA.\n'
+  'One of its palm electrodes is on GND: that electrode is\nthe body\'s only reference (MyoWare REF left off).', GREY, FS - 3)
 # MyoWare supply filter
 T((58.6, 30.0), 'MyoWare supply filter', INK, FS - 1)
 net((55.6, 28.6), '+3V3', 'L')
@@ -183,16 +189,10 @@ dot((59.4, 28.6)); W((58.6, 28.6), (60.6, 28.6)); net((60.6, 28.6), 'MYO_VIN', '
 d.add(elm.Capacitor().at((59.4, 28.6)).to((59.4, 27.0)))
 gnd((59.4, 27.0)); T((59.8, 27.8), 'C5 10 µF', INK, FS - 2, ha='left')
 T((56.0, 26.6), 'keeps digital noise\noff the MyoWare', GREY, FS - 3)
-# bench test fixture for the tinyGSR
-rect(55.0, 18.6, 83.4, 23.9, ORANGE, ls=':')
-T((55.4, 23.4), 'Bench test only, not part of the wearable: tinyGSR DC current check (do it before anyone wears it)',
-  ORANGE, FS - 2, ha='left')
-d.add(elm.Dot(open=True).at((57.0, 21.0)).color(ORANGE)); T((57.0, 21.7), 'RA lead', ORANGE, FS - 2)
-d.add(elm.MeterA().at((57.0, 21.0)).right().length(3.4).label('multimeter, µA DC', loc='bottom', fontsize=FS - 2))
-d.add(elm.Resistor().at((60.4, 21.0)).to((63.6, 21.0)).label('200 kΩ', fontsize=FS - 2))
-d.add(elm.Dot(open=True).at((63.6, 21.0)).color(ORANGE)); T((63.6, 21.7), 'RL lead', ORANGE, FS - 2)
-T((65.0, 21.0), 'The 200 kΩ stands in for skin (about 5 µS).\nClip the two electrode leads to it, power the\n'
-  'board from the battery, read the meter:\nit must stay under 10 µA.', INK, FS - 2, ha='left')
+T((61.5, 20.6), 'Why the MyoWare REF electrode stays off: the tinyGSR holds one palm electrode at 0 V; the REF\n'
+  'electrode would hold the body at the MyoWare\'s reference. Two anchors at different voltages fight:\n'
+  'sim gives 61 % EDA error and 7 µA DC through the body. One anchor: 0.04 % error, no extra current.',
+  RED, FS - 3)
 # W25Q
 block(67.0, 44.0, 6.6, 'W25Q128 flash', left=[('VIN', '+3V3'), ('GND', 'GND'), ('SCK', 'FL_SCK'), ('MISO', 'FL_MISO'),
                                               ('MOSI', 'FL_MOSI'), ('CS', 'FL_CS')], sub='Adafruit 5634, 16 MB')
@@ -200,7 +200,7 @@ T((70.3, 36.0), 'clips, bite lists, session plan,\nrecorded data (littlefs + USB
 # MAX30102 module
 block(67.0, 33.4, 6.6, 'MAX30102 module', left=[('VIN', '+3V3'), ('GND', 'GND'), ('SCL', 'SCL'), ('SDA', 'SDA'), ('INT', 'PPG_INT')],
       sub='PPG / heart rate, I²C 0x57')
-T((70.3, 25.4), 'fingertip; check your module\'s chip\nand pin labels (most are MAX30102)', GREY, FS - 3)
+T((74.4, 30.2), 'fingertip; check your\nmodule\'s chip and pin\nlabels (most are\nMAX30102)', GREY, FS - 3, ha='left')
 
 # =========================================================================== 4. haptics + audio
 rect(40, 1.0, 84, 17.6, GREY, ls='--')
@@ -252,7 +252,11 @@ T((0, 24.3),
   'Safety\n'
   '• Battery only; no USB cable (charging or ST-LINK) while\n'
   '   electrodes are on.\n'
-  '• Run the tinyGSR current check (bench test, section 3).\n\n'
+  '• tinyGSR on +3.3 V: skin current ≤ 8.25 µA even with the\n'
+  '   leads shorted (bench check on the EDA detail sheet).\n'
+  '• MyoWare REF electrode off; test the EMG once without it\n'
+  '   (EMG detail sheet).\n'
+  '• Insulate the motor pod: no bare metal on the skin.\n\n'
   'Check before first power-up\n'
   '• Some cheap MAX30102 boards pull SDA/SCL up to 1.8 V.\n'
   '   If yours does, remove those pull-ups (3.3 V bus only).\n'

@@ -4,7 +4,7 @@
 Examples
   python run.py                                  # default scenario (chewing audio + haptic)
   python run.py --preset listen
-  python run.py --preset dry_skin --set eda.scl_uS=1 --set hardware.grove_gsr.output_noise_mVrms=3
+  python run.py --preset dry_skin --set eda.scl_uS=1.2 --set hardware.tinygsr.baseline_V=0.35
   python run.py --list                           # show presets
 """
 import argparse
