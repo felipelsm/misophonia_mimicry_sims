@@ -167,6 +167,7 @@ sim/spice.py       ngspice netlist (EMG electrodes, body, mains, protection, VCM
 sim/chips.py       MAX30001 ECG channel, Grove GSR + STM32 ADC, MAX30101, accelerometer
 sim/analysis.py    scoring against the truth
 sim/report.py      dashboard and report
-docs/schematics/   analog front-end schematics (what ngspice simulates)
+docs/schematics/   Mimicry_Unified_Schematic.pdf/.png: the whole device on one sheet (start here);
+                   plus the analog front-end details that ngspice simulates
 docs/battery/      battery / power circuit, buttons, LEDs and audio output
 ```
